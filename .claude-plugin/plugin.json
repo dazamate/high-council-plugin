@@ -1,0 +1,9 @@
+{
+  "name": "high-council",
+  "version": "0.1.0",
+  "description": "Harness-agnostic multi-model peer review plugin for specs, plans, and designs",
+  "author": {
+    "name": "High Council"
+  },
+  "license": "MIT"
+}

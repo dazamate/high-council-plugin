@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "high-council": {
+      "command": "/bin/sh",
+      "args": ["${PLUGIN_ROOT}/scripts/high-council-mcp"],
+      "timeoutSeconds": 600,
+      "tools": {
+        "council_submit_review": { "eager": true },
+        "council_next_round": { "eager": true },
+        "council_record_user_decisions": { "eager": true },
+        "council_finalize": { "eager": true },
+        "council_cancel": { "eager": true },
+        "council_skip": { "eager": true },
+        "council_status": { "eager": true },
+        "council_roster": { "eager": true }
+      }
+    }
+  }
+}

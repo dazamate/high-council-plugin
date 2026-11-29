@@ -1,0 +1,171 @@
+{
+  "members": [
+    {
+      "id": "gemini-carbon",
+      "short_id": "carbon",
+      "display_name": "Gemini 4 Carbon",
+      "family": "gemini-4-carbon",
+      "vendor": "google",
+      "aliases": [
+        "gemini-pro-orchestrator",
+        "orchestrator-carbon"
+      ],
+      "backend": "agy_cli",
+      "model_by_effort": {
+        "high": "gemini-4-carbon-high"
+      },
+      "default_effort": "high",
+      "plan_effort": "high",
+      "enabled": true,
+      "timeout_seconds": 600
+    },
+    {
+      "id": "claude-fable",
+      "short_id": "fable",
+      "display_name": "Claude Fable",
+      "family": "claude-fable",
+      "vendor": "anthropic",
+      "aliases": [
+        "fable"
+      ],
+      "backend": "claude_cli",
+      "model": "fable",
+      "default_effort": "high",
+      "plan_effort": "xhigh",
+      "max_budget_usd": 5.0,
+      "enabled": true,
+      "timeout_seconds": 600
+    },
+    {
+      "id": "claude-opus",
+      "short_id": "opus",
+      "display_name": "Claude Opus 5.5",
+      "family": "claude-opus-5-5",
+      "vendor": "anthropic",
+      "aliases": [
+        "opus"
+      ],
+      "backend": "agy_cli",
+      "model_by_effort": {
+        "high": "claude-opus-5-5-high"
+      },
+      "default_effort": "high",
+      "plan_effort": "high",
+      "enabled": false,
+      "timeout_seconds": 600
+    }
+  ],
+  "self_exclusion": {
+    "scope": "model",
+    "on_unresolved_requester": "run_all_with_warning",
+    "vendor_prefixes": {
+      "gemini": "google",
+      "claude": "anthropic",
+      "gpt": "openai",
+      "o1": "openai",
+      "o3": "openai",
+      "o4": "openai"
+    }
+  },
+  "loop_guards": {
+    "max_rounds": 5,
+    "max_review_cost_usd": 15.0,
+    "max_user_pauses": 2,
+    "max_rate_limit_retries": 3,
+    "default_wait_seconds": 120,
+    "max_wait_seconds": 480,
+    "re_review_severities": ["critical", "high"],
+    "min_successful_reviewers": 1,
+    "member_failure_bench_after": 2,
+    "member_probation_after": 3,
+    "max_member_wasted_seconds_per_review": 1800,
+    "max_member_wasted_tokens_per_review": null,
+    "max_live_reviewers_per_member": 1,
+    "max_live_reviewers_per_backend": 2,
+    "finalize_max_diff_ratio": 0.15,
+    "finalize_min_changed_lines": 10,
+    "finalize_max_changed_lines": 30,
+    "verify_evidence": true,
+    "evidence_line_window": 5,
+    "evidence_min_chars": 12,
+    "evidence_segment_min_chars": 8
+  },
+  "interception": {
+    "enforcement_mode": "advisory",
+    "gate_explicit_plans": true,
+    "turn_intent_injection": false,
+    "blast_radius_file_threshold": null,
+    "high_risk_patterns": [
+      "(^|/)migrations/",
+      "(^|/)auth(/|\\.|$)",
+      "(^|/)security(/|\\.|$)",
+      "(^|/)permissions(/|\\.|$)",
+      "(^|/)[^/]*schema[^/]*$",
+      "(^|/)\\.github/workflows/"
+    ],
+    "plan_path_patterns": [
+      "(^|/)spec\\.md$",
+      "(^|/)specs/[^/]+\\.md$",
+      "(^|/)[^/]+[-_]spec\\.md$",
+      "(^|/)plan\\.md$",
+      "(^|/)implementation[-_]plan\\.md$",
+      "(^|/)feature[-_]plan\\.md$",
+      "(^|/)fix[-_]plan\\.md$",
+      "(^|/)migration[-_]plan\\.md$",
+      "(^|/)refactor[-_]plan\\.md$",
+      "(^|/)plans/[^/]+\\.md$",
+      "(^|/)rfc[-_][^/]+\\.md$",
+      "^design\\.md$",
+      "(^|/)docs/designs/[^/]+\\.md$",
+      "(^|/)design[-_]doc\\.md$"
+    ],
+    "plan_path_exclude_patterns": [
+      "(^|/)pricing[-_]plan\\.md$",
+      "(^|/)business[-_]plan\\.md$",
+      "(^|/)design[-_]system[^/]*\\.md$",
+      "(^|/)design[-_]tokens[^/]*\\.md$"
+    ]
+  },
+  "provider_env": {
+    "canary_policy": "auto_reverify",
+    "allow_vars": [
+      "PATH", "HOME", "USER", "LOGNAME", "SHELL",
+      "LANG", "LC_ALL", "LC_CTYPE", "TERM",
+      "TMPDIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR",
+      "DBUS_SESSION_BUS_ADDRESS",
+      "CLAUDE_CONFIG_DIR",
+      "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS",
+      "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+      "http_proxy", "https_proxy", "all_proxy", "no_proxy"
+    ],
+    "extra_passthrough_by_backend": {
+      "claude_cli": [],
+      "agy_cli": []
+    },
+    "secret_deny_basenames": [
+      ".env", ".env.*", ".envrc", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks",
+      "id_rsa*", "id_ed25519*", "id_ecdsa*", ".npmrc", ".netrc", ".pypirc",
+      ".git-credentials", "*.tfvars", "*.tfstate", "*.tfstate.*",
+      "credentials*.json", "*service-account*.json"
+    ],
+    "secret_deny_dir_globs": [
+      "**/.ssh/**", "**/.aws/**", "**/.gnupg/**", "**/.kube/**", "**/.git/**", "**/secrets/**"
+    ]
+  },
+  "code_review": {
+    "max_bytes_per_member": 102400,
+    "max_manifest_files": 200,
+    "max_scope_files": 5000,
+    "max_file_bytes": 2097152,
+    "git_timeout_s": 30
+  },
+  "storage": {
+    "db_path": "~/.config/high-council/ledger.db",
+    "transcript_dir": "~/.config/high-council/transcripts",
+    "prune_after_days": 30,
+    "max_plan_bytes": 131072,
+    "max_context_total_bytes": 131072,
+    "max_combined_input_bytes": 204800,
+    "max_evidence_file_bytes": 2097152
+  }
+}

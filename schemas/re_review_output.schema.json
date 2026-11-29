@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HighCouncilReReviewOutput",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["approve", "approve_with_notes", "revise"]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "prior_finding_verdicts": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "properties": {
+          "finding_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["resolved", "still_open", "superseded_by_new"]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": ["finding_id", "status", "note"],
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "high", "medium", "low"]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "correctness",
+              "contradiction",
+              "security",
+              "architecture",
+              "missing_requirement",
+              "performance",
+              "maintainability",
+              "edge_case",
+              "alternative"
+            ]
+          },
+          "resolution_type": {
+            "type": "string",
+            "enum": ["objective_fix", "user_decision"]
+          },
+          "reraises_id": {
+            "type": ["string", "null"]
+          },
+          "location": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["plan_quote", "section_anchor", "workspace_code"]
+              },
+              "quote": {
+                "type": "string"
+              },
+              "path": {
+                "type": ["string", "null"]
+              },
+              "line": {
+                "type": ["integer", "null"]
+              }
+            },
+            "required": ["kind", "quote", "path", "line"],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "string"
+          },
+          "user_question": {
+            "type": ["object", "null"],
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["question", "options"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "severity",
+          "category",
+          "resolution_type",
+          "reraises_id",
+          "location",
+          "evidence",
+          "title",
+          "details",
+          "suggestion",
+          "user_question"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["verdict", "summary", "prior_finding_verdicts", "findings"],
+  "additionalProperties": false
+}

@@ -1,0 +1,34 @@
+{
+  "high-council": {
+    "PreToolUse": [
+      {
+        "matcher": ".*council_.*|call_mcp_tool",
+        "hooks": [
+          {
+            "command": "python3 -I ./src/high_council/hook_cli.py --harness agy --event PreToolUse"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "command": "python3 -I ./src/high_council/hook_cli.py --harness agy --event PostToolUse"
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "command": "python3 -I ./src/high_council/hook_cli.py --harness agy --event PostInvocation"
+      }
+    ],
+    "Stop": [
+      {
+        "command": "python3 -I ./src/high_council/hook_cli.py --harness agy --event Stop"
+      }
+    ]
+  }
+}

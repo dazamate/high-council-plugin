@@ -1,0 +1,18 @@
+{
+  "name": "high-council-marketplace",
+  "description": "Marketplace for the High Council multi-model peer review plugin",
+  "owner": {
+    "name": "High Council"
+  },
+  "plugins": [
+    {
+      "name": "high-council",
+      "source": "./",
+      "description": "Harness-agnostic multi-model peer review plugin for specs, plans, and designs",
+      "version": "0.1.0",
+      "author": {
+        "name": "High Council"
+      }
+    }
+  ]
+}

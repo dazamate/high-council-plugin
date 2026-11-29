@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# Preserve caller cwd (never cd in parent shell!)
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Augment PATH for GUI-launched harnesses (Linux + macOS Homebrew)
+for _dir in "$HOME/.local/bin" "$HOME/.cargo/bin" "/opt/homebrew/bin" "/usr/local/bin"; do
+    case ":${PATH:-}:" in
+        *":$_dir:"*) ;;
+        *)
+            if [ -d "$_dir" ]; then
+                PATH="${PATH:+$PATH:}$_dir"
+            fi
+            ;;
+    esac
+done
+export PATH
+
+VENV_DIR="$(python3 -I "$PLUGIN_ROOT/scripts/_ensure_venv.py" "$PLUGIN_ROOT" "high-council")"
+exec "$VENV_DIR/bin/high-council" "$@"
