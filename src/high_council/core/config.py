@@ -152,12 +152,12 @@ def select_effort(
     return default_effort
 
 
-MAX_MEMBER_TIMEOUT_S = 1200
+MAX_MEMBER_TIMEOUT_S = 1800
 WARN_MEMBER_TIMEOUT_S = 900
 
 
 def _clamp_member_timeouts(cfg: dict[str, Any], warnings: list[str]) -> None:
-    """Cap a member's ``timeout_seconds`` at 1200 and warn above 900 (plan §2.4): one long timeout
+    """Cap a member's ``timeout_seconds`` at 1800 and warn above 900 (plan §2.4): one long timeout
     already spends most of a review's wasted-time budget."""
     for m in cfg.get("members") or []:
         if not isinstance(m, dict):

@@ -215,7 +215,7 @@ def test_max_review_cost_usd_validation_and_tofu_clamp_against_5(
     assert loaded_clamped.config["loop_guards"]["max_rounds"] == 5
 
 
-def test_member_timeout_is_capped_at_1200_and_warns_above_900(
+def test_member_timeout_is_capped_at_1800_and_warns_above_900(
     isolated_env: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     import json
@@ -229,11 +229,11 @@ def test_member_timeout_is_capped_at_1200_and_warns_above_900(
     monkeypatch.setenv("HIGH_COUNCIL_CONFIG", str(cfg_file))
     loaded = load_config(workspace_root=str(isolated_env))
     by_id = {m["id"]: m for m in loaded.config["members"]}
-    assert by_id["gemini-carbon"]["timeout_seconds"] == 1200
+    assert by_id["gemini-carbon"]["timeout_seconds"] == 1800
     assert by_id["claude-fable"]["timeout_seconds"] == 1000
     assert by_id["claude-opus"]["timeout_seconds"] == 600
     joined = " ".join(loaded.warnings)
-    assert "gemini-carbon" in joined and "1200" in joined
+    assert "gemini-carbon" in joined and "1800" in joined
     assert "claude-fable" in joined and "900" in joined
     assert "claude-opus" not in joined
 
