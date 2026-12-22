@@ -27,7 +27,7 @@ def _make_orch(
     cfg_override = {
         "members": [
             {"id": "gemini-carbon", "backend": "fake"},
-            {"id": "claude-fable", "backend": "fake"},
+            {"id": "claude-fable", "backend": "fake", "enabled": True}, {"id": "claude-opus", "enabled": False},
         ],
         "storage": {
             "db_path": str(tmp_path / "ledger.db"),
@@ -36,6 +36,8 @@ def _make_orch(
     }
     if extra_config:
         cfg_override.update(extra_config)
+    # These tests exercise multi-round flows; the shipped default is one round.
+    cfg_override["loop_guards"] = {"max_rounds": 5, **(cfg_override.get("loop_guards") or {})}
     cfg_file = tmp_path / "council.json"
     cfg_file.write_text(json.dumps(cfg_override), encoding="utf-8")
     monkeypatch.setenv("HIGH_COUNCIL_CONFIG", str(cfg_file))
@@ -56,7 +58,7 @@ async def test_zero_participant_returns_review_unavailable(
         extra_config={
             "members": [
                 {"id": "gemini-carbon", "backend": "fake", "enabled": False},
-                {"id": "claude-fable", "backend": "fake", "enabled": True},
+                {"id": "claude-fable", "backend": "fake", "enabled": True}, {"id": "claude-opus", "enabled": False},
             ]
         },
     )
@@ -909,7 +911,7 @@ async def test_round_interrupted_by_foreign_sweep_still_lands_when_owner_persist
         tmp_path, monkeypatch, fake_provider=FakeProvider(delay_seconds=1.5),
         extra_config={"members": [
             {"id": "gemini-carbon", "backend": "fake", "enabled": True},
-            {"id": "claude-fable", "backend": "fake", "enabled": False},
+            {"id": "claude-fable", "backend": "fake", "enabled": False}, {"id": "claude-opus", "enabled": False},
         ]},
     )
     res = await orch.submit_review(
@@ -1007,7 +1009,7 @@ async def test_stale_owner_does_not_overwrite_a_resumed_round(
         tmp_path, monkeypatch, fake_provider=FakeProvider(delay_seconds=1.5),
         extra_config={"members": [
             {"id": "gemini-carbon", "backend": "fake", "enabled": True},
-            {"id": "claude-fable", "backend": "fake", "enabled": False},
+            {"id": "claude-fable", "backend": "fake", "enabled": False}, {"id": "claude-opus", "enabled": False},
         ]},
     )
     res = await orch.submit_review(
@@ -1560,7 +1562,7 @@ async def test_recovery_target_drops_cap_exhausted_regular_targets(
 def _single_member_cfg() -> dict:
     return {"members": [
         {"id": "gemini-carbon", "backend": "fake", "enabled": True},
-        {"id": "claude-fable", "backend": "fake", "enabled": False},
+        {"id": "claude-fable", "backend": "fake", "enabled": False}, {"id": "claude-opus", "enabled": False},
     ]}
 
 
@@ -1886,7 +1888,7 @@ async def test_one_full_timeout_benches_on_budget_and_clamps_min_ok_in_round_one
 
     orch = _make_orch(tmp_path, monkeypatch, fake_provider=FakeProvider(handler=handler), extra_config={
         "members": [{"id": "gemini-carbon", "backend": "fake"},
-                    {"id": "claude-fable", "backend": "fake", "timeout_seconds": 1200}],
+                    {"id": "claude-fable", "backend": "fake", "timeout_seconds": 1200, "enabled": True}, {"id": "claude-opus", "enabled": False}],
         "loop_guards": {"min_successful_reviewers": 2, "max_member_wasted_seconds_per_review": 1800},
     })
     r1 = await orch.submit_review(conversation_id="conv-bud", workspace_root=str(isolated_env), kind="plan",
@@ -1908,7 +1910,7 @@ async def test_budget_remainder_shortens_the_next_attempts_timeout(
     fake = _TimeoutRecordingFake(handler=handler)
     orch = _make_orch(tmp_path, monkeypatch, fake_provider=fake, extra_config={
         "members": [{"id": "gemini-carbon", "backend": "fake", "timeout_seconds": 1000},
-                    {"id": "claude-fable", "backend": "fake"}],
+                    {"id": "claude-fable", "backend": "fake", "enabled": True}, {"id": "claude-opus", "enabled": False}],
     })
     r1 = await orch.submit_review(conversation_id="conv-short", workspace_root=str(isolated_env), kind="plan",
                                   content=f"# Plan\n{q}\n", wait_seconds=10)
@@ -2234,7 +2236,7 @@ async def test_doctor_unbench_uses_the_same_bench_predicate_as_the_server(
 
     orch = _make_orch(tmp_path, monkeypatch, fake_provider=FakeProvider(handler=handler), extra_config={
         "members": [{"id": "gemini-carbon", "backend": "fake"},
-                    {"id": "claude-fable", "backend": "fake", "timeout_seconds": 1200}],
+                    {"id": "claude-fable", "backend": "fake", "timeout_seconds": 1200, "enabled": True}, {"id": "claude-opus", "enabled": False}],
         "loop_guards": {"min_successful_reviewers": 2, "max_member_wasted_seconds_per_review": 1800},
     })
     r1 = await orch.submit_review(conversation_id="conv-dub", workspace_root=str(isolated_env), kind="plan",

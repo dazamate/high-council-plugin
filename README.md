@@ -45,7 +45,7 @@ The agent then works through the rounds with `council_next_round`, `council_stat
 
 - Global config: `~/.config/high-council/council.json`. Defaults are in `config/council.default.json`.
 - A repo-local `.high-council.json` is ignored until you trust it: `./scripts/high-council trust /path/to/repo`.
-- Default limits: 5 rounds, a $15 cost cap on cost-reporting backends, and a 10-minute timeout per reviewer. A member that keeps failing is benched instead of retried.
+- Default limits: 1 round (the agent can request more, up to `max_rounds_limit`, 5 by default), a $15 cost cap on cost-reporting backends, and a 10-minute timeout per reviewer. A member that keeps failing is benched instead of retried.
 
 The full contract is in [`spec.md`](spec.md).
 

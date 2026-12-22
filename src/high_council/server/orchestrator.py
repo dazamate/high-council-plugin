@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 from high_council.core.config import (
     DEFAULT_MAX_ROUNDS,
+    round_limit,
     DEFAULT_MEMBER_TIMEOUT_S,
     LoadedConfig,
     default_plugin_root,
@@ -1507,6 +1508,9 @@ class HighCouncilOrchestrator:
             resp["rounds_remaining"] = (
                 0 if (status in terminal_no_more or cost_capped) else max(0, max_rounds - rnum)
             )
+            if status in ("ACTIVE", "CONVERGED", "DIMINISHING_RETURNS", "MAX_ROUNDS_REACHED") and not cost_capped:
+                # Rounds the agent can still add with council_next_round(extra_rounds=N).
+                resp["extra_rounds_available"] = max(0, round_limit(lg_snap) - max(max_rounds, rnum))
             if status in ("CONVERGED", "DIMINISHING_RETURNS", "MAX_ROUNDS_REACHED", "FINALIZED"):
                 all_rounds = [
                     dict(r)
@@ -2688,6 +2692,7 @@ class HighCouncilOrchestrator:
         force_new: bool = False,
         wait_seconds: float | None = None,
         scope: Mapping[str, Any] | None = None,
+        max_rounds: int | None = None,
     ) -> dict[str, Any]:
         if kind not in ("spec", "plan", "feature_design", "fix_design", "code_review"):
             raise OrchestratorError("INVALID_INPUT", f"Unsupported kind: {kind}")
@@ -2696,6 +2701,16 @@ class HighCouncilOrchestrator:
         loaded = self._load_cfg(ws_real)
         cfg = loaded.config
         lg = cfg["loop_guards"]
+        round_warnings: list[str] = []
+        if max_rounds is not None:
+            if isinstance(max_rounds, bool) or not isinstance(max_rounds, int) or max_rounds < 1:
+                raise OrchestratorError("INVALID_INPUT", "'max_rounds' must be an integer >= 1.")
+            limit = round_limit(lg)
+            if max_rounds > limit:
+                round_warnings.append(
+                    f"max_rounds={max_rounds} is above the configured max_rounds_limit; using {limit}."
+                )
+            lg = {**lg, "max_rounds": min(max_rounds, limit)}
         wait_s = self._clamp_wait(wait_seconds, float(lg["default_wait_seconds"]), float(lg["max_wait_seconds"]))
 
         cr_round: cr.CodeRound | None = None
@@ -2743,6 +2758,11 @@ class HighCouncilOrchestrator:
                 eround = int(existing["round"])
                 e_lg = json.loads(existing["loop_guards_snapshot_json"] or "{}")
                 e_max_rounds = int(e_lg.get("max_rounds", lg["max_rounds"]))
+                more_rounds_hint = (
+                    "Call council_finalize, or council_next_round with extra_rounds=1 for another round."
+                    if eround < round_limit(e_lg)
+                    else "Call council_finalize."
+                )
 
                 if st == "RUNNING":
                     if ehash == plan_hash and not force_new:
@@ -2784,7 +2804,7 @@ class HighCouncilOrchestrator:
                                 "(max_review_cost_usd). Call council_finalize."
                             )
                         else:
-                            msg = f"Review '{eid}' is {st} at max round {eround}. Call council_finalize."
+                            msg = f"Review '{eid}' is {st} at max round {eround}. " + more_rounds_hint
                         raise OrchestratorError("USE_FINALIZE", msg, {"review_id": eid})
                 elif st == "MAX_ROUNDS_REACHED":
                     if ehash == plan_hash and not force_new:
@@ -2798,7 +2818,7 @@ class HighCouncilOrchestrator:
                                 "(max_review_cost_usd). Call council_finalize."
                             )
                         else:
-                            msg = f"Review '{eid}' reached max rounds. Call council_finalize."
+                            msg = f"Review '{eid}' reached max rounds. " + more_rounds_hint
                         raise OrchestratorError("USE_FINALIZE", msg, {"review_id": eid})
                 elif st == "FINALIZED":
                     if fhash == plan_hash and not force_new:
@@ -2816,7 +2836,7 @@ class HighCouncilOrchestrator:
                 cfg["self_exclusion"],
                 repo_disabled_members=loaded.repo_disabled_members,
             )
-            all_warnings = list(loaded.warnings) + list(excl.warnings)
+            all_warnings = list(loaded.warnings) + round_warnings + list(excl.warnings)
 
             review_id = _generate_review_id()
             # Zero-participant guard: NEVER clamp min_successful_reviewers to 0!
@@ -2978,7 +2998,14 @@ class HighCouncilOrchestrator:
         dispositions: Sequence[Mapping[str, Any]] | None = None,
         change_summary: str | None = None,
         wait_seconds: float | None = None,
+        extra_rounds: int = 0,
     ) -> dict[str, Any]:
+        if isinstance(extra_rounds, bool) or not isinstance(extra_rounds, int) or extra_rounds < 0:
+            raise OrchestratorError("INVALID_INPUT", "'extra_rounds' must be an integer >= 0.")
+        if extra_rounds and retry_failed_only:
+            raise OrchestratorError(
+                "INVALID_INPUT", "'extra_rounds' starts a new round; it cannot be combined with retry_failed_only."
+            )
         ws_real = os.path.realpath(workspace_root)
         loaded = self._load_cfg(ws_real)
         cfg = loaded.config
@@ -3032,13 +3059,23 @@ class HighCouncilOrchestrator:
                     "USER_DECISION_REQUIRED",
                     f"Review '{review_id}' is AWAITING_USER_INPUT; call council_record_user_decisions first.",
                 )
-            if st == "MAX_ROUNDS_REACHED":
-                if cur_round < max_rounds:
-                    raise OrchestratorError(
-                        "MAX_ROUNDS_REACHED",
-                        f"Review '{review_id}' reached the cumulative cost cap (max_review_cost_usd); call council_finalize.",
-                    )
-                raise OrchestratorError("MAX_ROUNDS_REACHED", f"Review '{review_id}' reached max_rounds ({max_rounds}).")
+            if st == "MAX_ROUNDS_REACHED" and (cur_round < max_rounds or self._is_cost_capped(ledger, review)):
+                raise OrchestratorError(
+                    "MAX_ROUNDS_REACHED",
+                    f"Review '{review_id}' reached the cumulative cost cap (max_review_cost_usd); call council_finalize.",
+                )
+            limit = round_limit(lg_snap)
+            if extra_rounds:
+                # Persisted with the new round below, so a call that fails validation grants nothing.
+                max_rounds = min(limit, max_rounds + extra_rounds)
+                lg_snap["max_rounds"] = max_rounds
+            max_rounds_msg = f"Review '{review_id}' reached max_rounds ({max_rounds}). " + (
+                "Pass extra_rounds=1 to run another round, or call council_finalize."
+                if cur_round < limit
+                else "That is the configured max_rounds_limit; call council_finalize."
+            )
+            if st == "MAX_ROUNDS_REACHED" and cur_round >= max_rounds:
+                raise OrchestratorError("MAX_ROUNDS_REACHED", max_rounds_msg)
 
             if expected_round != cur_round:
                 raise OrchestratorError(
@@ -3292,7 +3329,7 @@ class HighCouncilOrchestrator:
             # If CONVERGED or DIMINISHING_RETURNS: re-open only if round < max_rounds, under cost cap & diff > finalize budget!
             if st in ("CONVERGED", "DIMINISHING_RETURNS"):
                 if cur_round >= max_rounds:
-                    raise OrchestratorError("MAX_ROUNDS_REACHED", f"Review '{review_id}' reached max_rounds ({max_rounds}).")
+                    raise OrchestratorError("MAX_ROUNDS_REACHED", max_rounds_msg)
                 if self._is_cost_capped(ledger, review):
                     raise OrchestratorError(
                         "MAX_ROUNDS_REACHED",
@@ -3431,7 +3468,7 @@ class HighCouncilOrchestrator:
             # Spawn next round (expected_round + 1)
             next_rnum = cur_round + 1
             if next_rnum > max_rounds:
-                raise OrchestratorError("MAX_ROUNDS_REACHED", f"Review '{review_id}' cannot exceed max_rounds ({max_rounds}).")
+                raise OrchestratorError("MAX_ROUNDS_REACHED", max_rounds_msg)
             if self._is_cost_capped(ledger, review):
                 raise OrchestratorError(
                     "MAX_ROUNDS_REACHED",
@@ -3458,10 +3495,14 @@ class HighCouncilOrchestrator:
                     """
                     UPDATE reviews
                     SET status = 'RUNNING', round = ?, plan_hash = ?,
-                        context_paths_json = ?, pause_reason = NULL, updated_at = ?
+                        context_paths_json = ?, loop_guards_snapshot_json = ?,
+                        pause_reason = NULL, updated_at = ?
                     WHERE review_id = ? AND status = ? AND round = ?
                     """,
-                    (next_rnum, new_plan_hash, json.dumps(norm_ctx_paths), now, review_id, st, cur_round),
+                    (
+                        next_rnum, new_plan_hash, json.dumps(norm_ctx_paths), json.dumps(lg_snap),
+                        now, review_id, st, cur_round,
+                    ),
                 )
                 if moved.rowcount != 1:
                     # A parallel call moved the review while this one awaited (re-scan, waits).

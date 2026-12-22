@@ -27,11 +27,11 @@ def test_exact_alias_does_not_prefix_match_neon(isolated_env: Path) -> None:
         "gemini-pro-orchestrator-neon",
         cfg["self_exclusion"],
     )
-    # Neon is a resolved non-member under scope="model": runs BOTH Carbon and Fable with NO warning
+    # Neon is a resolved non-member under scope="model": runs BOTH Carbon and Opus with NO warning
     assert res.requester_unresolved is False
     assert res.warnings == []
     assert res.excluded_member_ids == []
-    assert [m["id"] for m in res.participants] == ["gemini-carbon", "claude-fable"]
+    assert [m["id"] for m in res.participants] == ["gemini-carbon", "claude-opus"]
 
 
 def test_auto_is_unresolved_not_resolved_non_member(isolated_env: Path) -> None:
@@ -39,14 +39,14 @@ def test_auto_is_unresolved_not_resolved_non_member(isolated_env: Path) -> None:
     res = select_participants(cfg["members"], "auto", cfg["self_exclusion"])
     assert res.requester_unresolved is True
     assert len(res.warnings) == 1
-    assert [m["id"] for m in res.participants] == ["gemini-carbon", "claude-fable"]
+    assert [m["id"] for m in res.participants] == ["gemini-carbon", "claude-opus"]
 
 
-def test_fable_real_transcript_slug_self_excludes(isolated_env: Path) -> None:
+def test_opus_real_transcript_slug_self_excludes(isolated_env: Path) -> None:
     cfg = load_config(workspace_root=str(isolated_env)).config
-    res = select_participants(cfg["members"], "claude-fable-5-2", cfg["self_exclusion"])
+    res = select_participants(cfg["members"], "claude-opus-5-6", cfg["self_exclusion"])
     assert res.requester_unresolved is False
-    assert res.excluded_member_ids == ["claude-fable"]
+    assert res.excluded_member_ids == ["claude-opus"]
     assert [m["id"] for m in res.participants] == ["gemini-carbon"]
 
 
@@ -56,15 +56,15 @@ def test_vendor_scope_self_exclusion(isolated_env: Path) -> None:
     res = select_participants(cfg["members"], "gemini-4-neon-high", se)
     assert res.requester_unresolved is False
     assert res.excluded_member_ids == ["gemini-carbon"]
-    assert [m["id"] for m in res.participants] == ["claude-fable"]
+    assert [m["id"] for m in res.participants] == ["claude-opus"]
 
 
 def test_repo_disabled_members_ignored_if_post_exclusion_becomes_zero(isolated_env: Path) -> None:
     cfg = load_config(workspace_root=str(isolated_env)).config
-    # Fable is owner -> only Carbon remains; repo overlay disabled Carbon -> ignore repo disabled_members
+    # Opus is owner -> only Carbon remains; repo overlay disabled Carbon -> ignore repo disabled_members
     res = select_participants(
         cfg["members"],
-        "claude-fable-5-2",
+        "claude-opus-5-6",
         cfg["self_exclusion"],
         repo_disabled_members=["gemini-carbon"],
     )

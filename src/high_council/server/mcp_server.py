@@ -278,7 +278,8 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
             "peer review by all enabled models except the requester. kind='code_review' reviews "
             "project source instead: pass scope={paths?: [workspace-relative paths, default ['.']], "
             "diff_base?: git ref (review only changes against it), focus?: text, max_files?: int, "
-            "include_unchanged?: bool} and optionally a brief as content (no plan_path)."
+            "include_unchanged?: bool} and optionally a brief as content (no plan_path). A review runs "
+            "one round by default; pass max_rounds to allow more from the start."
         ),
     )
     async def council_submit_review(
@@ -292,6 +293,7 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
         force_new: bool = False,
         wait_seconds: float | None = None,
         scope: dict[str, Any] | None = None,
+        max_rounds: int | None = None,
         hc_token: str | None = None,
         ctx: Context | None = None,
     ) -> str:
@@ -313,6 +315,7 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
                 force_new=force_new,
                 wait_seconds=wait_seconds,
                 scope=scope,
+                max_rounds=max_rounds,
             )
 
         return await rt.call_guarded(_run)
@@ -323,7 +326,9 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
             "Submit revised artifact and owner dispositions for the next review round, or retry "
             "failed/interrupted members with retry_failed_only=True. Timed-out members are retried "
             "only when too few reviewers succeeded, or with include_timeouts=True. unbench=[member] "
-            "gives a benched member one more attempt and needs the user's approval."
+            "gives a benched member one more attempt and needs the user's approval. When the review is "
+            "out of rounds (MAX_ROUNDS_REACHED), pass extra_rounds=1 to request another round; the "
+            "response field extra_rounds_available says how many are left."
         ),
     )
     async def council_next_round(
@@ -337,6 +342,7 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
         context_paths: list[str] | None = None,
         dispositions: list[dict[str, Any]] | None = None,
         change_summary: str | None = None,
+        extra_rounds: int = 0,
         wait_seconds: float | None = None,
         hc_token: str | None = None,
         ctx: Context | None = None,
@@ -359,6 +365,7 @@ def create_mcp_server(runtime: HighCouncilServerRuntime | None = None) -> tuple[
                 context_paths=context_paths,
                 dispositions=dispositions,
                 change_summary=change_summary,
+                extra_rounds=extra_rounds,
                 wait_seconds=wait_seconds,
             )
 

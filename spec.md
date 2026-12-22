@@ -191,25 +191,24 @@
       "default_effort": "high",
       "plan_effort": "xhigh",
       "max_budget_usd": 5.0,
-      "enabled": true,
+      "enabled": false,
       "timeout_seconds": 600
     },
     {
       "id": "claude-opus",
       "short_id": "opus",
-      "display_name": "Claude Opus 5.5",
-      "family": "claude-opus-5-5",
+      "display_name": "Claude Opus 5.6",
+      "family": "claude-opus-5-6",
       "vendor": "anthropic",
       "aliases": [
         "opus"
       ],
-      "backend": "agy_cli",
-      "model_by_effort": {
-        "high": "claude-opus-5-5-high"
-      },
-      "default_effort": "high",
-      "plan_effort": "high",
-      "enabled": false,
+      "backend": "claude_cli",
+      "model": "claude-opus-5-6",
+      "default_effort": "xhigh",
+      "plan_effort": "xhigh",
+      "max_budget_usd": 5.0,
+      "enabled": true,
       "timeout_seconds": 600
     }
   ],
@@ -226,7 +225,8 @@
     }
   },
   "loop_guards": {
-    "max_rounds": 5,
+    "max_rounds": 1,
+    "max_rounds_limit": 5,
     "max_review_cost_usd": 15.0,
     "max_user_pauses": 2,
     "max_rate_limit_retries": 3,
@@ -328,7 +328,7 @@
   }
 }
 ```
-*(Note: `^design\.md$` is intentionally anchored to the repo root so nested `components/foo/design.md` files don't trigger false positives; nested design docs are matched via `docs/designs/*.md` or `design[-_]doc.md`. Worst-case spend/time envelope under defaults: up to `5` rounds × `600s` parallel reviewer wall time, bounded on cost-reporting backends like `claude_cli` by cumulative `max_review_cost_usd: 15.0` across rounds + retries; `max_review_cost_usd: null` disables the cost guard; absent key in pre-upgrade snapshots means no cap.)*
+*(Note: `^design\.md$` is intentionally anchored to the repo root so nested `components/foo/design.md` files don't trigger false positives; nested design docs are matched via `docs/designs/*.md` or `design[-_]doc.md`. Reviews run `max_rounds: 1` round by default. The agent can raise that per review with `council_submit_review(max_rounds=N)` or `council_next_round(extra_rounds=N)`, never above the trusted-layer-only `max_rounds_limit: 5`. Worst-case spend/time envelope if every round is requested: up to `5` rounds × `600s` parallel reviewer wall time, bounded on cost-reporting backends like `claude_cli` by cumulative `max_review_cost_usd: 15.0` across rounds + retries; `max_review_cost_usd: null` disables the cost guard; absent key in pre-upgrade snapshots means no cap.)*
 
 *(Member-guard keys (§9 *Member Guards*): a review whose `loop_guards` snapshot predates one of `member_failure_bench_after`, `member_probation_after`, `max_member_wasted_seconds_per_review`, `max_live_reviewers_per_member` or `max_live_reviewers_per_backend`, or holds `null` for it, uses that key's **default**, never "unlimited". These keys are trusted-layer only: they are not in the repo overlay allow-list, so a repo cannot loosen them. `member_failure_bench_after` and both `max_live_reviewers_*` caps are floored at `1`; `member_probation_after <= 0` disables probation. `max_member_wasted_tokens_per_review` defaults to `null` (no token cap); a positive number enables it. Member `timeout_seconds` is capped at `1800` with a config warning, and values above `900` warn that one timeout spends most of the wasted-time budget.)*
 

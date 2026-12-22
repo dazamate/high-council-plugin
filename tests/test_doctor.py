@@ -20,7 +20,7 @@ async def test_doctor_warns_on_stripped_auth_env_and_respects_canary(
     cfg_file.write_text(
         json.dumps(
             {
-                "members": [{"id": "gemini-carbon", "backend": "fake"}, {"id": "claude-fable", "enabled": False}],
+                "members": [{"id": "gemini-carbon", "backend": "fake"}, {"id": "claude-fable", "enabled": False}, {"id": "claude-opus", "enabled": False}],
                 "storage": {"db_path": str(tmp_path / "l.db"), "transcript_dir": str(tmp_path / "t")},
             }
         ),

@@ -27,13 +27,14 @@ def test_default_config_loads_cleanly(isolated_env: Path) -> None:
     ids = [m["id"] for m in loaded.config["members"]]
     assert ids == ["gemini-carbon", "claude-fable", "claude-opus"]
     assert loaded.config["loop_guards"]["min_successful_reviewers"] == 1
-    assert loaded.config["loop_guards"]["max_rounds"] == DEFAULT_MAX_ROUNDS == 5
+    assert loaded.config["loop_guards"]["max_rounds"] == DEFAULT_MAX_ROUNDS == 1
     assert loaded.config["loop_guards"]["max_review_cost_usd"] == DEFAULT_MAX_REVIEW_COST_USD == 15.0
     assert loaded.config["interception"]["enforcement_mode"] == "advisory"
     for m in loaded.config["members"]:
         assert m["timeout_seconds"] == DEFAULT_MEMBER_TIMEOUT_S == 600
-    fable = next(m for m in loaded.config["members"] if m["id"] == "claude-fable")
-    assert fable["max_budget_usd"] == DEFAULT_MAX_BUDGET_USD == 5.0
+    assert [m["id"] for m in loaded.config["members"] if m["enabled"]] == ["gemini-carbon", "claude-opus"]
+    opus = next(m for m in loaded.config["members"] if m["id"] == "claude-opus")
+    assert opus["max_budget_usd"] == DEFAULT_MAX_BUDGET_USD == 5.0
 
 
 def test_trusted_layers_1_to_4_merge_before_layer_5_overlay(
@@ -103,7 +104,7 @@ def test_repo_overlay_disabled_members_leaving_zero_rejects_entire_overlay(
     overlay.write_text(
         json.dumps(
             {
-                "disabled_members": ["gemini-carbon", "claude-fable"],
+                "disabled_members": ["gemini-carbon", "claude-opus"],
                 "enforcement_mode": "strict",
             }
         ),
@@ -178,17 +179,17 @@ def test_load_time_invariants_reject_bad_configs(
 
 def test_effort_and_model_resolution(isolated_env: Path) -> None:
     loaded = load_config(workspace_root=str(isolated_env))
-    fable = next(m for m in loaded.config["members"] if m["id"] == "claude-fable")
+    opus = next(m for m in loaded.config["members"] if m["id"] == "claude-opus")
     carbon = next(m for m in loaded.config["members"] if m["id"] == "gemini-carbon")
 
-    assert select_effort(fable, "plan", None, [], str(isolated_env), loaded.config) == "xhigh"
-    assert select_effort(fable, "feature_design", "src/app.py", [], str(isolated_env), loaded.config) == "high"
-    assert select_effort(fable, "fix_design", "src/auth/login.py", [], str(isolated_env), loaded.config) == "xhigh"
+    assert select_effort(opus, "plan", None, [], str(isolated_env), loaded.config) == "xhigh"
+    assert select_effort(opus, "feature_design", "src/app.py", [], str(isolated_env), loaded.config) == "xhigh"
+    assert select_effort(opus, "fix_design", "src/auth/login.py", [], str(isolated_env), loaded.config) == "xhigh"
     assert resolve_member_model(carbon, "high") == "gemini-4-carbon-high"
-    assert resolve_member_model(fable, "xhigh") == "fable"
+    assert resolve_member_model(opus, "xhigh") == "claude-opus-5-6"
 
 
-def test_max_review_cost_usd_validation_and_tofu_clamp_against_5(
+def test_max_review_cost_usd_validation_and_tofu_clamp_against_default(
     isolated_env: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     # Reject <= 0 and bool
@@ -206,13 +207,13 @@ def test_max_review_cost_usd_validation_and_tofu_clamp_against_5(
     loaded_null = load_config(workspace_root=str(isolated_env))
     assert loaded_null.config["loop_guards"]["max_review_cost_usd"] is None
 
-    # Default trusted max_rounds=5 clamps repo overlay max_rounds=9 -> 5
+    # Default trusted max_rounds=1 clamps repo overlay max_rounds=9 -> 1
     monkeypatch.delenv("HIGH_COUNCIL_CONFIG", raising=False)
     overlay = isolated_env / ".high-council.json"
     overlay.write_text(json.dumps({"max_rounds": 9}), encoding="utf-8")
     trust_repo_overlay(str(isolated_env))
     loaded_clamped = load_config(workspace_root=str(isolated_env))
-    assert loaded_clamped.config["loop_guards"]["max_rounds"] == 5
+    assert loaded_clamped.config["loop_guards"]["max_rounds"] == 1
 
 
 def test_member_timeout_is_capped_at_1800_and_warns_above_900(
