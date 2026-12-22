@@ -35,10 +35,12 @@ def _repo(ws: Path, files: dict[str, str]) -> None:
 
 def _make_orch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake: FakeProvider, extra: dict | None = None) -> HighCouncilOrchestrator:
     cfg = {
-        "members": [{"id": "gemini-carbon", "backend": "fake"}, {"id": "claude-fable", "backend": "fake"}],
+        "members": [{"id": "gemini-carbon", "backend": "fake"}, {"id": "claude-fable", "backend": "fake", "enabled": True}, {"id": "claude-opus", "enabled": False}],
         "storage": {"db_path": str(tmp_path / "ledger.db"), "transcript_dir": str(tmp_path / "transcripts")},
     }
     cfg.update(extra or {})
+    # These tests exercise multi-round flows; the shipped default is one round.
+    cfg["loop_guards"] = {"max_rounds": 5, **(cfg.get("loop_guards") or {})}
     f = tmp_path / "council.json"
     f.write_text(json.dumps(cfg), encoding="utf-8")
     monkeypatch.setenv("HIGH_COUNCIL_CONFIG", str(f))

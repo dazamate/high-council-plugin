@@ -29,7 +29,7 @@ def _setup_runtime(
             {
                 "members": [
                     {"id": "gemini-carbon", "backend": "fake"},
-                    {"id": "claude-fable", "backend": "fake"},
+                    {"id": "claude-fable", "backend": "fake", "enabled": True}, {"id": "claude-opus", "enabled": False},
                 ],
                 "storage": {
                     "db_path": str(db_path),

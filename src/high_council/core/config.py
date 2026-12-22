@@ -16,7 +16,8 @@ from typing import Any, Mapping, Sequence
 from high_council.core.pathmatch import is_high_risk_path
 
 VALID_BACKENDS = frozenset({"agy_cli", "claude_cli", "fake"})
-DEFAULT_MAX_ROUNDS = 5
+DEFAULT_MAX_ROUNDS = 1
+DEFAULT_MAX_ROUNDS_LIMIT = 5
 DEFAULT_MEMBER_TIMEOUT_S = 600
 DEFAULT_MAX_BUDGET_USD = 5.0
 DEFAULT_MAX_REVIEW_COST_USD = 15.0
@@ -131,6 +132,12 @@ def resolve_member_model(member: Mapping[str, Any], effort: str | None = None) -
     return ""
 
 
+def round_limit(loop_guards: Mapping[str, Any]) -> int:
+    """Most rounds an agent may request for one review; never below the configured default."""
+    limit = int(loop_guards.get("max_rounds_limit") or DEFAULT_MAX_ROUNDS_LIMIT)
+    return max(limit, int(loop_guards.get("max_rounds", DEFAULT_MAX_ROUNDS)))
+
+
 def select_effort(
     member: Mapping[str, Any],
     kind: str,
@@ -152,12 +159,12 @@ def select_effort(
     return default_effort
 
 
-MAX_MEMBER_TIMEOUT_S = 1200
+MAX_MEMBER_TIMEOUT_S = 1800
 WARN_MEMBER_TIMEOUT_S = 900
 
 
 def _clamp_member_timeouts(cfg: dict[str, Any], warnings: list[str]) -> None:
-    """Cap a member's ``timeout_seconds`` at 1200 and warn above 900 (plan §2.4): one long timeout
+    """Cap a member's ``timeout_seconds`` at 1800 and warn above 900 (plan §2.4): one long timeout
     already spends most of a review's wasted-time budget."""
     for m in cfg.get("members") or []:
         if not isinstance(m, dict):
@@ -219,6 +226,9 @@ def _validate_trusted_config(cfg: Mapping[str, Any]) -> None:
         raise ConfigError("loop_guards.min_successful_reviewers must be >= 1")
     if int(lg.get("max_rounds", 0)) < 1:
         raise ConfigError("loop_guards.max_rounds must be >= 1")
+    raw_limit = lg.get("max_rounds_limit", DEFAULT_MAX_ROUNDS_LIMIT)
+    if isinstance(raw_limit, bool) or not isinstance(raw_limit, int) or raw_limit < 1:
+        raise ConfigError("loop_guards.max_rounds_limit must be an integer >= 1")
     if "max_review_cost_usd" in lg and lg["max_review_cost_usd"] is not None:
         raw_cap = lg["max_review_cost_usd"]
         if isinstance(raw_cap, bool) or not isinstance(raw_cap, (int, float)) or float(raw_cap) <= 0.0:

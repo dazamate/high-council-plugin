@@ -378,7 +378,7 @@ class ClaudeCliProvider:
             )
             cmd = self._build_argv(
                 binary=real,
-                model="fable",
+                model="claude-opus-5-6",
                 effort="low",
                 max_budget_usd=1.0,
                 settings_json=settings_json,
